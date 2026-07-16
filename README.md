@@ -86,5 +86,24 @@ gemeinsam genutzter Server.
   durchzureichen)
 - Pipeline auf Extension-Repos (EXT:solr, EXT:seo etc.) ausweiten, je
   eigene Collection mit eigenem Context
-- datapackage.json Resources-Liste um Checksums (sha256) erweitern für
-  echte Integritätsprüfung, nicht nur Pfadlisten
+
+## Integritätsprüfung
+
+`datapackage.json` führt pro Ressource `hash` (`sha256:…`) und `bytes`.
+Damit lässt sich ein Snapshot gegen das Manifest verifizieren, z.B.:
+
+```bash
+python3 - <<'PY'
+import hashlib, json
+from pathlib import Path
+base = Path("typo3-docs-md")
+pkg = json.loads((base / "datapackage.json").read_text())
+bad = []
+for r in pkg["resources"]:
+    p = base / r["path"]
+    got = "sha256:" + hashlib.sha256(p.read_bytes()).hexdigest()
+    if got != r["hash"] or p.stat().st_size != r["bytes"]:
+        bad.append(r["path"])
+print("OK" if not bad else f"ABWEICHUNG bei {len(bad)} Dateien: {bad[:5]}")
+PY
+```

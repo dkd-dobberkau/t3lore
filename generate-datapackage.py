@@ -12,10 +12,20 @@ Usage:
 <doc_dir> muss die von convert-rst-to-md.sh erzeugten .source-commit und
 .source-date Dateien enthalten.
 """
+import hashlib
 import json
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+
+
+def sha256_of(path: Path) -> str:
+    """SHA-256-Hexdigest einer Datei, chunkweise gelesen (RAM-schonend)."""
+    digest = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(65536), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def main(doc_dir: str, out_path: str) -> None:
@@ -26,8 +36,11 @@ def main(doc_dir: str, out_path: str) -> None:
     source_commit = commit_file.read_text().strip() if commit_file.exists() else "unknown"
     source_date = date_file.read_text().strip() if date_file.exists() else "unknown"
 
+    # Pro Datei: Pfad, Hash und Groesse -- die Integritaetsschicht. Der
+    # "sha256:"-Praefix am hash folgt der Frictionless-Konvention (Default
+    # waere MD5, daher wird der Algorithmus explizit vorangestellt).
     md_files = sorted(
-        p.relative_to(doc_dir_path).as_posix()
+        (p.relative_to(doc_dir_path).as_posix(), p)
         for p in doc_dir_path.rglob("*.md")
     )
 
@@ -68,15 +81,21 @@ def main(doc_dir: str, out_path: str) -> None:
             },
         },
         "resources": [
-            {"path": name, "format": "md", "mediatype": "text/markdown"}
-            for name in md_files
+            {
+                "path": name,
+                "format": "md",
+                "mediatype": "text/markdown",
+                "bytes": abs_path.stat().st_size,
+                "hash": f"sha256:{sha256_of(abs_path)}",
+            }
+            for name, abs_path in md_files
         ],
     }
 
     Path(out_path).write_text(
         json.dumps(package, indent=2, ensure_ascii=False), encoding="utf-8"
     )
-    print(f"Geschrieben: {out_path} mit {len(md_files)} Ressourcen")
+    print(f"Geschrieben: {out_path} mit {len(md_files)} Ressourcen (je sha256 + bytes)")
 
 
 if __name__ == "__main__":
