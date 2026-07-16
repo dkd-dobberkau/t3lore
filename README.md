@@ -86,6 +86,19 @@ Siehe [`mcp-server/README.md`](mcp-server/README.md) für Registrierung
 (Option A: qmds eingebauter Server ohne Code, Option B: dieser Wrapper mit
 Provenienz).
 
+## Web-UI
+
+Für die Abfrage im Browser (statt via MCP-Agent) liegt unter
+[`web/`](web/) ein kleines, dependency-freies Interface:
+
+```bash
+node web/serve.mjs        # -> http://localhost:7373
+```
+
+Suchseite + JSON-API, jeder Treffer mit Provenienz. Teilt die Such-/
+Join-Logik mit dem MCP-Server (`mcp-server/qmd-search.mjs`). Details in
+[`web/README.md`](web/README.md).
+
 ## Nächste Schritte, falls gewünscht
 
 - Preprocessing um weitere TYPO3-Direktiven erweitern (`.. deprecated::`,
