@@ -79,6 +79,13 @@ zweiten MCP-Server verwalten zu müssen. Für einen eigenständigen Betrieb
 eignet sich stattdessen `qmd mcp --http --daemon` als dauerhafter,
 gemeinsam genutzter Server.
 
+Ein lauffähiger MCP-Server liegt unter [`mcp-server/`](mcp-server/): er
+verknüpft jeden Suchtreffer mit seiner Provenienz (Serie, Commit, sha256,
+Lizenz) aus `datapackage.json` — Fundstelle und Herkunft in einer Antwort.
+Siehe [`mcp-server/README.md`](mcp-server/README.md) für Registrierung
+(Option A: qmds eingebauter Server ohne Code, Option B: dieser Wrapper mit
+Provenienz).
+
 ## Nächste Schritte, falls gewünscht
 
 - Preprocessing um weitere TYPO3-Direktiven erweitern (`.. deprecated::`,

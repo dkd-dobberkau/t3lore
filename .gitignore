@@ -2,6 +2,9 @@
 typo3-docs-work/
 typo3-docs-md/
 
+# MCP-Server Abhängigkeiten (via bun install; bun.lock bleibt getrackt)
+mcp-server/node_modules/
+
 # Claude / Playwright temporär
 .playwright-mcp/
 
