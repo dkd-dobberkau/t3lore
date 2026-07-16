@@ -1,0 +1,9 @@
+# Generierte Pipeline-Artefakte (reproduzierbar via convert-rst-to-md.sh)
+typo3-docs-work/
+typo3-docs-md/
+
+# Claude / Playwright temporär
+.playwright-mcp/
+
+# OS
+.DS_Store

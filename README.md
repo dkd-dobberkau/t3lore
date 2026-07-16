@@ -1,0 +1,67 @@
+# TYPO3-Doku als qmd-Suchindex mit OKF-Provenienzschicht
+
+Proof of Concept für die Pipeline: reST (TYPO3-Core-Doku) → Markdown →
+qmd-Suchindex → Data-Package-Manifest als Provenienzschicht.
+
+## Ablauf
+
+```bash
+chmod +x convert-rst-to-md.sh setup-qmd-collection.sh generate-datapackage.py
+
+# 1. TYPO3-Core-Doku holen und konvertieren
+./convert-rst-to-md.sh
+# -> ./typo3-docs-work   (sparse Git-Checkout, reST)
+# -> ./typo3-docs-md     (konvertiertes Markdown + .source-commit/.source-date)
+
+# 2. qmd-Collection anlegen, Context-Baum setzen, embedden
+./setup-qmd-collection.sh
+
+# 3. Provenienz-Manifest erzeugen
+python3 generate-datapackage.py ./typo3-docs-md ./typo3-docs-md/datapackage.json
+```
+
+## Warum diese Reihenfolge
+
+**Konvertierung statt direktem RST-Support in qmd:** qmd ist bewusst auf
+Markdown fokussiert (BM25 + Vektor + Reranking, alles lokal). TYPO3s
+reST-Dialekt enthält phpDocumentor-spezifische Direktiven und Rollen
+(`:ref:`, `:issue:`, `.. index::`), die Pandocs generischer RST-Reader
+nicht kennt. `preprocess_rst.py` normalisiert diese vor der eigentlichen
+Pandoc-Konvertierung, damit im Markdown keine Regie-Reste übrig bleiben.
+
+**Context-Baum statt einer flachen Collection:** qmds `context add`
+Mechanismus liefert dem LLM-Reranker Disambiguierungshinweise pro Pfad.
+Die TYPO3-Changelog-Struktur (v7 bis v15, parallel gepflegt) profitiert
+davon direkt: eine Anfrage zu einer Deprecation trifft so bevorzugt die
+richtige Versionslinie statt eines historischen Altartikels.
+
+**datapackage.json als eigener Schritt, nicht Teil des Suchindex:** Der
+qmd-Index (`~/.cache/qmd/index.sqlite`) ist ein Arbeitsartefakt, keine
+Quelle der Wahrheit. Das Data-Package-Manifest hält fest, aus welchem
+Commit welcher Snapshot entstand, unter welcher Lizenz (CC BY 4.0, wie
+auf docs.typo3.org ausgewiesen) und mit welchem Konvertierungswerkzeug.
+Das ist exakt das Prinzip von cms-provenance.org, hier auf Dokumentation
+als eigene Content-Klasse angewendet: der Suchindex ist reproduzierbar,
+weil seine Herkunft explizit gemacht ist.
+
+## Anschluss an typo3-dev-mcp
+
+Statt qmd als separaten Prozess neben typo3-dev-mcp laufen zu lassen,
+lässt sich `@tobilu/qmd` als Library einbinden (`createStore()` +
+`store.search()`), sodass die Retrieval-Funktion direkt innerhalb des
+eigenen MCP-Servers läuft. Ein Agent, der an TYPO3-Core-Code arbeitet,
+bekäme dann in derselben Anfrage sowohl die relevante Doku-Stelle als
+auch deren Provenienz (Version, Commit, Lizenz) zurück, ohne einen
+zweiten MCP-Server verwalten zu müssen. Für einen eigenständigen Betrieb
+eignet sich stattdessen `qmd mcp --http --daemon` als dauerhafter,
+gemeinsam genutzter Server.
+
+## Nächste Schritte, falls gewünscht
+
+- Preprocessing um weitere TYPO3-Direktiven erweitern (`.. deprecated::`,
+  `.. versionadded::` sauber in Markdown-Callouts überführen statt nur
+  durchzureichen)
+- Pipeline auf Extension-Repos (EXT:solr, EXT:seo etc.) ausweiten, je
+  eigene Collection mit eigenem Context
+- datapackage.json Resources-Liste um Checksums (sha256) erweitern für
+  echte Integritätsprüfung, nicht nur Pfadlisten
