@@ -3,6 +3,29 @@
 Proof of Concept für die Pipeline: reST (TYPO3-Core-Doku) → Markdown →
 qmd-Suchindex → Data-Package-Manifest als Provenienzschicht.
 
+## Voraussetzungen
+
+| Tool | Zweck | Installation |
+|------|-------|--------------|
+| **bash** | Ausführung der `*.sh`-Skripte | vorinstalliert (macOS/Linux) |
+| **git ≥ 2.25** | Sparse-Checkout im Cone-Mode | `brew install git` / Paketmanager |
+| **pandoc** | reST → GitHub-Flavored-Markdown | `brew install pandoc` |
+| **python3** | Preprocessing + Manifest | vorinstalliert; **nur Standardbibliothek**, kein `pip install` nötig |
+| **qmd ≥ 2.1** | Hybrid-Suchindex (BM25 + Vektor + Reranking) | `bun add -g @tobilu/qmd` (benötigt [bun](https://bun.sh)) |
+
+Zusätzlich nötig:
+
+- **Netzwerkzugang** — `convert-rst-to-md.sh` klont `github.com/typo3/typo3`
+  (Sparse-Checkout, nur `Documentation/`); `qmd embed` lädt beim ersten
+  Lauf das Embedding-Modell `embeddinggemma-300M` von Hugging Face.
+- **Speicher/Zeit** — ~3800 Markdown-Dateien; das Embedding dauerte im Test
+  ca. 4 Minuten (einmalig, danach nach Content-Hash gecacht).
+
+Seiteneffekt beachten: qmd schreibt in einen **globalen** Index unter
+`~/.cache/qmd/` (`qmd status` zeigt alle Collections). Die hier angelegte
+Collection `typo3-core-docs` erscheint also neben eventuellen anderen
+qmd-Collections desselben Nutzers.
+
 ## Ablauf
 
 ```bash

@@ -2,7 +2,8 @@
 # Holt die TYPO3-Core-Dokumentation (reST) per sparse checkout und
 # konvertiert sie mit Pandoc nach Markdown, damit qmd sie indizieren kann.
 #
-# Voraussetzungen: git, pandoc, python3
+# Voraussetzungen: git (>=2.25), pandoc, python3 (Stdlib).
+# Fuer den Gesamt-Workflow zusaetzlich qmd (>=2.1) -> siehe README.md.
 set -euo pipefail
 
 TYPO3_REPO="https://github.com/typo3/typo3.git"
